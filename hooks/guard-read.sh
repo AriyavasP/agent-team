@@ -8,10 +8,11 @@ set -u
 
 payload=$(cat)
 
+# Claude Code names the Read argument file_path; Kimi Code names it path.
 if command -v jq >/dev/null 2>&1; then
-  path=$(jq -r '.tool_input.file_path // ""' <<<"$payload" 2>/dev/null)
+  path=$(jq -r '.tool_input.file_path // .tool_input.path // ""' <<<"$payload" 2>/dev/null)
 elif command -v python3 >/dev/null 2>&1; then
-  path=$(python3 -c 'import json,sys;print(json.load(sys.stdin).get("tool_input",{}).get("file_path",""))' <<<"$payload" 2>/dev/null)
+  path=$(python3 -c 'import json,sys;ti=json.load(sys.stdin).get("tool_input",{});print(ti.get("file_path") or ti.get("path",""))' <<<"$payload" 2>/dev/null)
 else
   exit 0
 fi

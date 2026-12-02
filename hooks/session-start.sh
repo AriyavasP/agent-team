@@ -6,6 +6,21 @@ set -euo pipefail
 
 HOOK_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
+# Claude Code runs this hook with the project dir as cwd; Kimi Code runs plugin
+# hooks with the plugin root as cwd. Both pass the project dir as "cwd" in the
+# stdin JSON — anchor there so .agent/ and docs/ land in the project, not the plugin.
+if [ ! -t 0 ]; then
+  payload=$(cat)
+  if command -v jq >/dev/null 2>&1; then
+    proj=$(jq -r '.cwd // ""' <<<"$payload" 2>/dev/null || true)
+  elif command -v python3 >/dev/null 2>&1; then
+    proj=$(python3 -c 'import json,sys;print(json.load(sys.stdin).get("cwd",""))' <<<"$payload" 2>/dev/null || true)
+  else
+    proj=""
+  fi
+  if [ -n "$proj" ] && [ -d "$proj" ]; then cd "$proj"; fi
+fi
+
 mkdir -p .agent docs/features docs/fixes docs/impact
 
 if [ ! -f .agent/project.md ]; then
@@ -155,7 +170,12 @@ fi
 [ -f docs/fixes/.gitkeep ] || echo "Fast-lane work — docs/fixes/<YYYY-MM-DD>-<slug>.md (see skill agent-team:fast-lane)" > docs/fixes/.gitkeep
 [ -f docs/impact/.gitkeep ] || echo "Investigation notes (impact-scan) — records, not gated artifacts" > docs/impact/.gitkeep
 
-cat "$HOOK_DIR/orchestrator.md"
+# Claude Code injects SessionStart stdout into context. Kimi Code loads the same
+# text as the orchestrator skill via sessionStart.skill in kimi.plugin.json
+# instead, so skip the print there to avoid injecting it twice.
+if [ -z "${KIMI_PLUGIN_ROOT:-}" ]; then
+  cat "$HOOK_DIR/orchestrator.md"
+fi
 
 # Tax and data-protection rules change. A project that keeps .agent/regulations.md is told to
 # re-check it when the plugin version changed since the last check, or its next-check date passed.

@@ -97,6 +97,22 @@ Once enabled, **open any project** — on the first session there the plugin wil
 
 Confirm with `/plugin list`.
 
+### Kimi Code
+
+The same repo is also a Kimi Code plugin (`kimi.plugin.json` at the root):
+
+```
+/plugins install https://github.com/AriyavasP/agent-team
+/reload
+```
+
+Differences from the Claude Code install:
+
+- Plugin skills are namespaced: `/skill:agent-team:init`, `/skill:agent-team:pipeline`, … — the orchestrator rules load automatically at session start via `sessionStart.skill` instead of hook stdout.
+- The `SessionStart` hook still scaffolds `.agent/` + `docs/` and copies the library/profiles; it reads the project dir from the hook payload because Kimi runs plugin hooks from the plugin root.
+- `guard-read.sh` accepts both `tool_input.file_path` (Claude) and `tool_input.path` (Kimi).
+- Installs are per-user and apply to every project; there is no project scope yet.
+
 ## Before the first task in a project
 
 The `.agent/project.md` the hook creates is an empty template. Run:

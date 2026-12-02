@@ -1,0 +1,36 @@
+{
+  "name": "agent-team",
+  "version": "2.7.0",
+  "description": "A full-SDLC subagent team — BA, SA, UX, UI Designer, Writer, Impact Analyst, Tech Lead (plan/review), Developer, QA, DevOps — plus an orchestrator loaded into every session",
+  "author": "AriyavasP",
+  "license": "MIT",
+  "homepage": "https://github.com/AriyavasP/agent-team",
+  "skills": "./skills/",
+  "agents": "./agents/",
+  "sessionStart": {
+    "skill": "orchestrator"
+  },
+  "interface": {
+    "displayName": "Agent Team",
+    "shortDescription": "Full-SDLC subagent team with lanes, gates and guards"
+  },
+  "hooks": [
+    {
+      "event": "SessionStart",
+      "command": "bash ./hooks/session-start.sh",
+      "timeout": 15
+    },
+    {
+      "event": "PreToolUse",
+      "matcher": "Bash",
+      "command": "bash ./hooks/guard-bash.sh",
+      "timeout": 5
+    },
+    {
+      "event": "PreToolUse",
+      "matcher": "Read",
+      "command": "bash ./hooks/guard-read.sh",
+      "timeout": 5
+    }
+  ]
+}
